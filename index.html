@@ -30,6 +30,7 @@
     </section>
 
     <section class="hours card" aria-labelledby="hours-title">
+      <div class="clinic-status" data-clinic-status aria-live="polite"></div>
       <h2 id="hours-title" class="sr-only">診療時間</h2>
       <table class="hours-table"><thead><tr><th>診療時間</th><th>月</th><th>火</th><th>水</th><th>木</th><th>金</th><th>土</th><th>日</th></tr></thead>
         <tbody><tr><th>午前 9:00〜12:00</th><td>●</td><td>●</td><td>●</td><td>／</td><td>●</td><td>●</td><td>／</td></tr><tr><th>午後 13:00〜18:00</th><td>●</td><td>●</td><td>●</td><td>／</td><td>●</td><td>／</td><td>／</td></tr></tbody>
@@ -74,6 +75,55 @@
   <footer class="site-footer"><img src="assets/Logo/logo.png" alt="佐藤医院"><p>〒123-4567 東京都台東区上野0-0-0<br>TEL：00-0000-0000</p><small>© Sato Clinic</small></footer>
 <script>
   document.addEventListener('DOMContentLoaded', function () {
+    var status = document.querySelector('[data-clinic-status]');
+    var now = new Date();
+    var day = now.getDay();
+    var minutes = now.getHours() * 60 + now.getMinutes();
+    var morning = day >= 1 && day <= 6 && day !== 4 && minutes >= 540 && minutes < 720;
+    var afternoon = (day === 1 || day === 2 || day === 3 || day === 5) && minutes >= 780 && minutes < 1080;
+    if (status) {
+      status.textContent = (morning || afternoon) ? '現在診療中' : '現在は診療時間外です';
+      status.classList.add((morning || afternoon) ? 'is-open' : 'is-closed');
+    }
+
+    document.querySelectorAll('.medical-grid article').forEach(function (article) {
+      var details = document.createElement('details');
+      details.className = 'medical-accordion';
+      var summary = document.createElement('summary');
+      summary.innerHTML = article.querySelector('h3').innerHTML;
+      article.parentNode.insertBefore(details, article);
+      details.appendChild(summary);
+      details.appendChild(article.querySelector('img'));
+      details.appendChild(article.querySelector('p'));
+      article.remove();
+    });
+
+    document.querySelectorAll('.clinic-action').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var dialog = document.getElementById(button.hasAttribute('data-open-reservation') ? 'reservation-dialog' : 'phone-dialog');
+        if (dialog && typeof dialog.showModal === 'function') dialog.showModal();
+      });
+    });
+    document.querySelectorAll('[data-close-dialog]').forEach(function (button) {
+      button.addEventListener('click', function () { button.closest('dialog').close(); });
+    });
+
+    var revealItems = document.querySelectorAll('.section, .hours, .hero-copy');
+    var revealObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12 });
+    revealItems.forEach(function (item) {
+      item.classList.add('reveal-on-scroll');
+      revealObserver.observe(item);
+    });
+  });
+
+  document.addEventListener('DOMContentLoaded', function () {
     if (!window.matchMedia('(max-width: 767px)').matches) {
       var yamamoto = Array.from(document.querySelectorAll('body *')).find(function (el) {
         return el.children.length === 0 && el.textContent.trim() === '山本花';
@@ -113,6 +163,30 @@
     }
   });
 </script>
+  <div class="clinic-actions" aria-label="ご予約とお電話">
+    <button class="clinic-action clinic-action--reserve" type="button" data-open-reservation>予約する</button>
+    <button class="clinic-action clinic-action--phone" type="button" data-open-phone>電話する</button>
+  </div>
+
+  <dialog class="clinic-dialog" id="reservation-dialog" aria-labelledby="reservation-title">
+    <button class="dialog-close" type="button" data-close-dialog aria-label="閉じる">×</button>
+    <h2 id="reservation-title">予約画面</h2>
+    <p>ご希望の内容を入力してください。</p>
+    <form class="reservation-form" method="dialog">
+      <label>お名前<input type="text" placeholder="山田 太郎"></label>
+      <label>希望日<input type="date"></label>
+      <label>希望時間<select><option>午前</option><option>午後</option></select></label>
+      <button class="dialog-primary" type="submit">予約内容を確認する</button>
+    </form>
+  </dialog>
+
+  <dialog class="clinic-dialog phone-dialog" id="phone-dialog" aria-labelledby="phone-title">
+    <button class="dialog-close" type="button" data-close-dialog aria-label="閉じる">×</button>
+    <h2 id="phone-title">お電話でのお問い合わせ</h2>
+    <p class="phone-number">03-1234-5678</p>
+    <a class="dialog-primary" href="tel:0312345678">通話</a>
+  </dialog>
+
   <footer class="site-footer-disclaimer">
     <p class="site-disclaimer">本サイトは職業訓練の学習用に制作した架空のサンプルサイトです。掲載している医院・人物・連絡先・所在地はすべて架空であり、実在のものとは関係ありません。</p>
   </footer>
